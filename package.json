@@ -1,6 +1,6 @@
 {
   "name": "@alpharomercoma/proton-bridge-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -41,7 +41,7 @@
   "scripts": {
     "start": "node bin/proton-bridge-mcp.mjs",
     "setup": "node bin/setup.mjs",
-    "check": "node --check src/server.js && node --check bin/proton-bridge-mcp.mjs && node --check bin/setup.mjs"
+    "check": "node --input-type=module -e \"await Promise.all(['./src/server.js','./bin/proton-bridge-mcp.mjs','./bin/setup.mjs'].map(f=>import(f)))\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

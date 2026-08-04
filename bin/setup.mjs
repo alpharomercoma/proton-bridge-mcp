@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync, chmodSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { connect as netConnect } from "node:net";
-import { connect as tlsConnect, createHash } from "node:tls";
+import { connect as tlsConnect } from "node:tls";
 import readline from "node:readline";
 import { ImapFlow } from "imapflow";
 
@@ -14,7 +14,9 @@ const CONFIG_DIR = process.env.PROTON_BRIDGE_MCP_HOME || join(homedir(), ".confi
 const CREDS_PATH = join(CONFIG_DIR, "credentials.json");
 const CA_PATH = join(CONFIG_DIR, "bridge-ca.pem");
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+// Created lazily inside main() — not at module scope — so importing this file
+// (e.g. a CI linking check) doesn't attach a stdin listener and hang.
+let rl;
 
 function ask(question, { defaultValue } = {}) {
   const suffix = defaultValue ? ` (${defaultValue})` : "";
@@ -24,7 +26,13 @@ function ask(question, { defaultValue } = {}) {
 }
 
 // Masked input so the Bridge password isn't echoed to the terminal/scrollback.
+// Falls back to plain (unmasked) input when stdin isn't a TTY — e.g. piped
+// input, some CI/Docker contexts — where raw mode isn't available at all.
 function askHidden(question) {
+  if (!process.stdin.isTTY) {
+    console.log("(non-interactive input detected — this value will not be masked)");
+    return ask(question);
+  }
   return new Promise((resolve) => {
     const stdin = process.stdin;
     process.stdout.write(`${question}: `);
@@ -121,6 +129,7 @@ async function verifyLogin({ host, port, user, password, caPem }) {
 }
 
 async function main() {
+  rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   console.log("Proton Bridge MCP setup\n");
   console.log("Have Proton Mail Bridge running and unlocked before continuing.");
   console.log("You'll need the Bridge-specific password shown in Bridge, NOT your Proton account password.\n");
@@ -168,8 +177,13 @@ async function main() {
   rl.close();
 }
 
-main().catch((err) => {
-  console.error(`\nSetup failed: ${err.message}`);
-  rl.close();
-  process.exit(1);
-});
+// Guarded so this module can be imported (e.g. by CI, to catch ESM linking
+// errors like bad import specifiers) without kicking off the interactive
+// wizard as a side effect.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    console.error(`\nSetup failed: ${err.message}`);
+    rl.close();
+    process.exit(1);
+  });
+}
