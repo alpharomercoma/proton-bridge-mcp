@@ -67,7 +67,7 @@ Nothing is written until login has been verified.
 claude mcp add proton-mail -s user -- node /path/to/proton-bridge-mcp/bin/proton-bridge-mcp.mjs
 ```
 
-(Use `-- npx -y proton-bridge-mcp` instead once published to npm — see below.)
+(Use `-- npx -y @alpharomercoma/proton-bridge-mcp` instead — see [Using via npx](#using-via-npx) below.)
 
 **Claude Desktop / other MCP clients** — add to your MCP config file:
 
@@ -84,11 +84,11 @@ claude mcp add proton-mail -s user -- node /path/to/proton-bridge-mcp/bin/proton
 
 ### Using via npx
 
-If this package is published to npm, you can skip the local clone entirely:
+Published on npm as [`@alpharomercoma/proton-bridge-mcp`](https://www.npmjs.com/package/@alpharomercoma/proton-bridge-mcp) — skip the local clone entirely:
 
 ```bash
-npx proton-bridge-mcp-setup
-claude mcp add proton-mail -s user -- npx -y proton-bridge-mcp
+npx -y -p @alpharomercoma/proton-bridge-mcp proton-bridge-mcp-setup
+claude mcp add proton-mail -s user -- npx -y @alpharomercoma/proton-bridge-mcp
 ```
 
 ## Configuration reference
@@ -115,7 +115,7 @@ Environment variables always take precedence over the credentials file.
 
 ## Troubleshooting
 
-**`Missing Proton Bridge "host"` / `"user"` / `"password"`** — run `npm run setup` (or `npx proton-bridge-mcp-setup`) first, or set the `PROTON_BRIDGE_*` env vars.
+**`Missing Proton Bridge "host"` / `"user"` / `"password"`** — run `npm run setup` (or `npx -p @alpharomercoma/proton-bridge-mcp proton-bridge-mcp-setup`) first, or set the `PROTON_BRIDGE_*` env vars.
 
 **`No pinned Bridge certificate found`** — same as above; the setup wizard writes `bridge-ca.pem` alongside the credentials.
 

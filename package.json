@@ -1,6 +1,9 @@
 {
-  "name": "proton-bridge-mcp",
+  "name": "@alpharomercoma/proton-bridge-mcp",
   "version": "1.0.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "MCP server for reading and searching Proton Mail via Proton Mail Bridge (IMAP), with certificate pinning instead of disabled TLS verification.",
   "type": "module",
   "license": "MIT",

@@ -151,11 +151,15 @@ async function main() {
   console.log(`Wrote credentials to ${CREDS_PATH}`);
   console.log(`Wrote pinned certificate to ${CA_PATH}\n`);
   console.log("Register the server with Claude Code:");
-  console.log("  claude mcp add proton-mail -s user -- npx -y proton-bridge-mcp\n");
+  console.log("  claude mcp add proton-mail -s user -- npx -y @alpharomercoma/proton-bridge-mcp\n");
   console.log("Or add to a Claude Desktop / other MCP client config:");
   console.log(
     JSON.stringify(
-      { mcpServers: { "proton-mail": { command: "npx", args: ["-y", "proton-bridge-mcp"] } } },
+      {
+        mcpServers: {
+          "proton-mail": { command: "npx", args: ["-y", "@alpharomercoma/proton-bridge-mcp"] },
+        },
+      },
       null,
       2
     )
