@@ -1,0 +1,49 @@
+{
+  "name": "proton-bridge-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for reading and searching Proton Mail via Proton Mail Bridge (IMAP), with certificate pinning instead of disabled TLS verification.",
+  "type": "module",
+  "license": "MIT",
+  "author": "",
+  "homepage": "https://github.com/alpharomercoma/proton-bridge-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alpharomercoma/proton-bridge-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alpharomercoma/proton-bridge-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "proton-mail",
+    "proton-bridge",
+    "imap",
+    "claude",
+    "email"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "proton-bridge-mcp": "bin/proton-bridge-mcp.mjs",
+    "proton-bridge-mcp-setup": "bin/setup.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/proton-bridge-mcp.mjs",
+    "setup": "node bin/setup.mjs",
+    "check": "node --check src/server.js && node --check bin/proton-bridge-mcp.mjs && node --check bin/setup.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "imapflow": "^1.0.184",
+    "mailparser": "^3.7.2",
+    "zod": "^3.24.0"
+  }
+}

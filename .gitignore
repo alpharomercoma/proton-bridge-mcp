@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.DS_Store
+
+# Never commit local Bridge credentials or pinned certs, even if someone
+# points PROTON_BRIDGE_MCP_HOME at a folder inside this repo by mistake.
+credentials.json
+bridge-ca.pem
+.env
