@@ -84,6 +84,7 @@ export function createServer() {
       title: "List mailboxes",
       description: "List all mail folders/mailboxes available on the Proton Mail account via Bridge.",
       inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async () => {
       const mailboxes = await withClient(async (client) => {
@@ -103,6 +104,7 @@ export function createServer() {
         mailbox: z.string().default("INBOX").describe("Mailbox path, e.g. INBOX, Archive, Sent"),
         limit: z.number().int().min(1).max(100).default(20),
       },
+      annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ mailbox, limit }) => {
       const messages = await withClient(async (client) => {
@@ -142,6 +144,7 @@ export function createServer() {
         text: z.string().optional().describe("Filter by full text (body) substring"),
         limit: z.number().int().min(1).max(100).default(20),
       },
+      annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ mailbox, from, subject, text, limit }) => {
       const messages = await withClient(async (client) => {
@@ -183,6 +186,7 @@ export function createServer() {
         mailbox: z.string().default("INBOX"),
         uid: z.number().int(),
       },
+      annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ mailbox, uid }) => {
       const result = await withClient(async (client) => {
