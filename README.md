@@ -91,6 +91,26 @@ npx -y -p @alpharomercoma/proton-bridge-mcp proton-bridge-mcp-setup
 claude mcp add proton-mail -s user -- npx -y @alpharomercoma/proton-bridge-mcp
 ```
 
+**Codex CLI:**
+
+Tested end-to-end against Codex CLI 0.146.0 (`codex mcp add`, real Bridge connection, real tool calls). Two things are Codex-specific and easy to miss:
+
+1. Codex's MCP support is behind an under-development feature flag as of 0.146.0. Enable it once:
+
+   ```bash
+   codex features enable mcp_2026_07_28
+   ```
+
+2. Register the server with an **exact, pinned version** — not a bare `npx -y @alpharomercoma/proton-bridge-mcp`:
+
+   ```bash
+   codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.0.3
+   ```
+
+   Reason: if you've ever run `npm install -g @alpharomercoma/proton-bridge-mcp` on the same machine, an unpinned `npx` invocation will silently prefer that stale global install over fetching the current version from the registry — no error, it just quietly runs old code. Pinning the version sidesteps this entirely. Bump the pinned version here when you upgrade.
+
+Once registered, `codex mcp get proton-mail` should show `enabled: true`, and the tools (`list_mailboxes`, `list_messages`, `search_messages`, `get_message`) work in both the interactive `codex` session and non-interactive `codex exec` runs without triggering an approval prompt — they're all read-only IMAP calls, tagged with `readOnlyHint` annotations for exactly this reason.
+
 ## Configuration reference
 
 By default, config lives at `~/.config/proton-bridge-mcp/`. Override the location or individual values with environment variables (useful for multiple accounts or containers):
