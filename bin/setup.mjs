@@ -2,11 +2,12 @@
 // Interactive setup wizard: collects Bridge credentials, pins Bridge's TLS
 // certificate (trust-on-first-use), verifies login, and writes both to a
 // locked-down config directory that src/server.js reads at runtime.
-import { mkdirSync, writeFileSync, chmodSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, chmodSync, existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { connect as netConnect } from "node:net";
 import { connect as tlsConnect } from "node:tls";
+import { fileURLToPath } from "node:url";
 import readline from "node:readline";
 import { ImapFlow } from "imapflow";
 
@@ -180,7 +181,12 @@ async function main() {
 // Guarded so this module can be imported (e.g. by CI, to catch ESM linking
 // errors like bad import specifiers) without kicking off the interactive
 // wizard as a side effect.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compares resolved real paths, not raw strings: when this file is invoked
+// via its npm-generated bin symlink (node_modules/.bin/..., which is how
+// npx and every real install run it), process.argv[1] is the symlink path
+// while import.meta.url resolves through the symlink to the real file — a
+// naive string comparison never matches and main() silently never runs.
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   main().catch((err) => {
     console.error(`\nSetup failed: ${err.message}`);
     rl.close();
