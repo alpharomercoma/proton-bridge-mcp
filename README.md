@@ -15,7 +15,7 @@ Bridge's local IMAP/SMTP listener uses a **self-signed TLS certificate** generat
 - `list_mailboxes` — list all folders/labels
 - `list_messages` — list recent messages in a mailbox
 - `search_messages` — search by sender, subject, or body text
-- `get_message` — fetch headers, plain-text body, flags, and attachment metadata for a message by UID (does not mark it read)
+- `get_message` — fetch headers, plain-text body, flags, and attachment metadata for a message by UID (does not mark it read). All read tools label returned mail as untrusted data, since a hostile email could try to instruct the model
 - `move_messages` — move messages to another mailbox: trash, archive, restore to inbox, mark as spam, or file into any folder
 - `flag_messages` — star/unstar or mark read/unread
 - `delete_messages` — permanently delete (expunge); irreversible in Trash/Spam/Drafts, elsewhere Bridge turns it into a move to Trash

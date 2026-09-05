@@ -122,6 +122,8 @@ test("schemas reject out-of-range UIDs and empty recipient lists before touching
     ["send_message", { to: "", text: "x" }],
     ["send_message", { to: ["a@x", "not-an-address"], text: "x" }],
     ["manage_mailbox", { action: "create", path: "" }],
+    ["list_messages", { mailbox: "INBOX\r\nX" }],
+    ["search_messages", { subject: "a\nb" }],
   ]) {
     const res = await client.callTool({ name, arguments: args });
     assert.equal(res.isError, true, `${name} ${JSON.stringify(args)}`);
