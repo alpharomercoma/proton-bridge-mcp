@@ -1,6 +1,6 @@
 # proton-bridge-mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude Code, Claude Desktop, and other MCP clients) read and search your Proton Mail inbox through [Proton Mail Bridge](https://proton.me/mail/bridge).
+An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude Code, Claude Desktop, and other MCP clients) read, search, organize, and send Proton Mail through [Proton Mail Bridge](https://proton.me/mail/bridge).
 
 Unofficial, community project. Not affiliated with or endorsed by Proton AG.
 
@@ -15,9 +15,19 @@ Bridge's local IMAP/SMTP listener uses a **self-signed TLS certificate** generat
 - `list_mailboxes` — list all folders/labels
 - `list_messages` — list recent messages in a mailbox
 - `search_messages` — search by sender, subject, or body text
-- `get_message` — fetch the full parsed body of a message by UID
+- `get_message` — fetch headers, plain-text body, flags, and attachment metadata for a message by UID (does not mark it read)
+- `move_messages` — move messages to another mailbox: trash, archive, restore to inbox, mark as spam, or file into any folder
+- `flag_messages` — star/unstar or mark read/unread
+- `delete_messages` — permanently delete (expunge); irreversible in Trash/Spam/Drafts, elsewhere Bridge turns it into a move to Trash
+- `manage_mailbox` — create, rename, or delete a folder (`Folders/...`) or label (`Labels/...`)
+- `send_message` — send an email via Bridge SMTP, optionally as a threaded reply to a UID
+- `create_draft` — compose the same way but save to Drafts instead of sending
 
-Read-only. There is intentionally no `send_message` tool in this version.
+The first four tools are read-only and carry `readOnlyHint`. The rest modify your mailbox or send mail and are annotated as writes (`readOnlyHint: false`, plus `destructiveHint` on everything except `send_message` and `create_draft`, since clearing a flag or moving/deleting mail undoes existing state), so MCP clients that gate on annotations will prompt before running them.
+
+Every `mailbox` argument (and `move_messages`'s `destination`, and `reply_mailbox`) accepts either an alias (`inbox`, `trash`, `archive`, `spam`, `sent`, `drafts`) or an exact mailbox path from `list_mailboxes`. Aliases resolve through the IMAP special-use attributes Bridge advertises (`\Trash`, `\Archive`, ...), with a fallback to the conventional folder name. `flag_messages` takes `flag: "starred" | "read"` and a boolean `value`; Proton's star is the IMAP `\Flagged` flag. `move_messages`, `flag_messages`, and `delete_messages` accept a list of up to 100 UIDs (from `list_messages` or `search_messages`), so you can act on many messages in one call.
+
+`send_message` and `create_draft` take `to`/`cc`/`bcc` (string or array), `subject`, `text`, and optional `html`. A recipient is required to send but optional for a draft. Pass `reply_to_uid` (and `reply_mailbox` if not INBOX) to reply: the recipient defaults to the original's Reply-To/From, the subject to `Re: ...`, and `In-Reply-To`/`References` are set so the reply threads correctly. Sending goes through Bridge's SMTP listener (default port `1025`, STARTTLS) validated against the same pinned certificate as IMAP.
 
 ## Prerequisites
 
@@ -46,7 +56,7 @@ npm run setup
 
 You'll be asked for:
 
-- Bridge IMAP host/port (defaults: `127.0.0.1` / `1143`)
+- Bridge IMAP host/port (defaults: `127.0.0.1` / `1143`) and SMTP port (default `1025`)
 - Your Proton Mail address
 - Your **Bridge password** — this is a Bridge-generated password shown in the Bridge app under your account, *not* your normal Proton account password
 
@@ -104,12 +114,12 @@ Tested end-to-end against Codex CLI 0.146.0 (`codex mcp add`, real Bridge connec
 2. Register the server with an **exact, pinned version** — not a bare `npx -y @alpharomercoma/proton-bridge-mcp`:
 
    ```bash
-   codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.0.3
+   codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.1.0
    ```
 
    Reason: if you've ever run `npm install -g @alpharomercoma/proton-bridge-mcp` on the same machine, an unpinned `npx` invocation will silently prefer that stale global install over fetching the current version from the registry — no error, it just quietly runs old code. Pinning the version sidesteps this entirely. Bump the pinned version here when you upgrade.
 
-Once registered, `codex mcp get proton-mail` should show `enabled: true`, and the tools (`list_mailboxes`, `list_messages`, `search_messages`, `get_message`) work in both the interactive `codex` session and non-interactive `codex exec` runs without triggering an approval prompt — they're all read-only IMAP calls, tagged with `readOnlyHint` annotations for exactly this reason.
+Once registered, `codex mcp get proton-mail` should show `enabled: true`, and the read-only tools (`list_mailboxes`, `list_messages`, `search_messages`, `get_message`) work in both the interactive `codex` session and non-interactive `codex exec` runs without triggering an approval prompt — they're tagged with `readOnlyHint` annotations for exactly this reason. The write tools (everything after `get_message`) are not read-only, so expect an approval prompt for those depending on your client's policy.
 
 ## Configuration reference
 
@@ -118,8 +128,9 @@ By default, config lives at `~/.config/proton-bridge-mcp/`. Override the locatio
 | Variable | Purpose | Default |
 |---|---|---|
 | `PROTON_BRIDGE_MCP_HOME` | Config directory | `~/.config/proton-bridge-mcp` |
-| `PROTON_BRIDGE_HOST` | Bridge IMAP host | value from `credentials.json` |
+| `PROTON_BRIDGE_HOST` | Bridge IMAP/SMTP host | value from `credentials.json` |
 | `PROTON_BRIDGE_PORT` | Bridge IMAP port | value from `credentials.json` (default `1143`) |
+| `PROTON_BRIDGE_SMTP_PORT` | Bridge SMTP port (sending) | value from `credentials.json` (default `1025`) |
 | `PROTON_BRIDGE_USER` | Proton Mail address | value from `credentials.json` |
 | `PROTON_BRIDGE_PASSWORD` | Bridge password | value from `credentials.json` |
 | `PROTON_BRIDGE_CA_PATH` | Path to pinned cert PEM | `<config dir>/bridge-ca.pem` |
@@ -145,7 +156,7 @@ Environment variables always take precedence over the credentials file.
 
 ## Contributing
 
-Issues and PRs welcome. Keep changes scoped and avoid adding write/send capabilities without discussion — this project intentionally stays read-only for now.
+Issues and PRs welcome. Run `npm run lint`, `npm test`, and `npm run build` (syntax check plus a dry-run `npm pack`) before opening a PR; CI runs the same three on Node 18/20/22. Keep changes scoped. Anything that widens what the server can do to your mailbox (new write tools, attachments, bulk operations) should come with tests and a README note on its safety annotations.
 
 ## License
 

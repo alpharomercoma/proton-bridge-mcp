@@ -1,10 +1,10 @@
 {
   "name": "@alpharomercoma/proton-bridge-mcp",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "publishConfig": {
     "access": "public"
   },
-  "description": "MCP server for reading and searching Proton Mail via Proton Mail Bridge (IMAP), with certificate pinning instead of disabled TLS verification.",
+  "description": "MCP server for reading, searching, organizing, and sending Proton Mail via Proton Mail Bridge (IMAP/SMTP), with certificate pinning instead of disabled TLS verification.",
   "type": "module",
   "license": "MIT",
   "author": "",
@@ -41,12 +41,21 @@
   "scripts": {
     "start": "node bin/proton-bridge-mcp.mjs",
     "setup": "node bin/setup.mjs",
-    "check": "node --input-type=module -e \"await Promise.all(['./src/server.js','./bin/proton-bridge-mcp.mjs','./bin/setup.mjs'].map(f=>import(f)))\""
+    "check": "node --input-type=module -e \"await Promise.all(['./src/server.js','./bin/proton-bridge-mcp.mjs','./bin/setup.mjs'].map(f=>import(f)))\"",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint .",
+    "build": "npm run check && npm pack --dry-run"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
     "imapflow": "^1.0.184",
     "mailparser": "^3.7.2",
+    "nodemailer": "^9.1.1",
     "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.10.0",
+    "globals": "^17.12.0"
   }
 }

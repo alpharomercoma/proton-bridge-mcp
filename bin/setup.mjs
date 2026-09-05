@@ -10,6 +10,7 @@ import { connect as tlsConnect } from "node:tls";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
 import { ImapFlow } from "imapflow";
+import nodemailer from "nodemailer";
 
 const CONFIG_DIR = process.env.PROTON_BRIDGE_MCP_HOME || join(homedir(), ".config", "proton-bridge-mcp");
 const CREDS_PATH = join(CONFIG_DIR, "credentials.json");
@@ -129,6 +130,30 @@ async function verifyLogin({ host, port, user, password, caPem }) {
   await client.logout();
 }
 
+function parsePort(input) {
+  const n = Number(input);
+  if (!Number.isInteger(n) || n < 1 || n > 65535) throw new Error(`Invalid port "${input}": expected an integer between 1 and 65535.`);
+  return n;
+}
+
+// Bridge's SMTP listener uses the same self-signed cert as IMAP, so verify it
+// against the cert we just pinned. verify() authenticates without sending.
+async function verifySmtp({ host, smtpPort, user, password, caPem }) {
+  const transport = nodemailer.createTransport({
+    host,
+    port: smtpPort,
+    secure: false,
+    requireTLS: true,
+    tls: { ca: [caPem], checkServerIdentity: () => undefined },
+    auth: { user, pass: password },
+  });
+  try {
+    await transport.verify();
+  } finally {
+    transport.close();
+  }
+}
+
 async function main() {
   rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   console.log("Proton Bridge MCP setup\n");
@@ -136,7 +161,8 @@ async function main() {
   console.log("You'll need the Bridge-specific password shown in Bridge, NOT your Proton account password.\n");
 
   const host = await ask("Bridge IMAP host", { defaultValue: "127.0.0.1" });
-  const port = Number(await ask("Bridge IMAP port", { defaultValue: "1143" }));
+  const port = parsePort(await ask("Bridge IMAP port", { defaultValue: "1143" }));
+  const smtpPort = parsePort(await ask("Bridge SMTP port (for sending)", { defaultValue: "1025" }));
   const user = await ask("Proton Mail address");
   const password = await askHidden("Bridge password");
 
@@ -146,14 +172,17 @@ async function main() {
   console.log("This is expected to differ per machine/install — Bridge listens only on");
   console.log("loopback, so this fingerprint cannot be observed or swapped over the network.\n");
 
-  console.log("Verifying login...");
+  console.log("Verifying IMAP login...");
   await verifyLogin({ host, port, user, password, caPem: cert.pem });
-  console.log("Login succeeded.\n");
+  console.log("IMAP login succeeded.");
+  console.log("Verifying SMTP login (no mail is sent)...");
+  await verifySmtp({ host, smtpPort, user, password, caPem: cert.pem });
+  console.log("SMTP login succeeded.\n");
 
   if (!existsSync(CONFIG_DIR)) mkdirSync(CONFIG_DIR, { recursive: true });
   chmodSync(CONFIG_DIR, 0o700);
 
-  writeFileSync(CREDS_PATH, JSON.stringify({ host, port, user, password }, null, 2), { mode: 0o600 });
+  writeFileSync(CREDS_PATH, JSON.stringify({ host, port, smtpPort, user, password }, null, 2), { mode: 0o600 });
   chmodSync(CREDS_PATH, 0o600);
   writeFileSync(CA_PATH, cert.pem, { mode: 0o600 });
   chmodSync(CA_PATH, 0o600);
