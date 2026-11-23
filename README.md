@@ -43,7 +43,7 @@ The package is published on npm as [`@alpharomercoma/proton-bridge-mcp`](https:/
 ### 1. Run the setup wizard
 
 ```bash
-npx -y -p @alpharomercoma/proton-bridge-mcp@1.2.0 proton-bridge-mcp-setup
+npx -y -p @alpharomercoma/proton-bridge-mcp@1.3.0 proton-bridge-mcp-setup
 ```
 
 From a clone instead: `git clone https://github.com/alpharomercoma/proton-bridge-mcp.git && cd proton-bridge-mcp && npm install && npm run setup`.
@@ -65,12 +65,12 @@ Nothing is written until login has been verified.
 
 ### 2. Register with your MCP client
 
-Every example below pins an exact version (`@1.2.0`). If you've ever run `npm install -g @alpharomercoma/proton-bridge-mcp` on the same machine, an unpinned `npx` call can quietly run that old global copy instead of fetching the current release. Pinning avoids this. Change the pinned version when you upgrade. Running from a clone? Replace `npx -y @alpharomercoma/proton-bridge-mcp@1.2.0` with `node /path/to/proton-bridge-mcp/bin/proton-bridge-mcp.mjs`.
+Every example below pins an exact version (`@1.3.0`). If you've ever run `npm install -g @alpharomercoma/proton-bridge-mcp` on the same machine, an unpinned `npx` call can quietly run that old global copy instead of fetching the current release. Pinning avoids this. Change the pinned version when you upgrade. Running from a clone? Replace `npx -y @alpharomercoma/proton-bridge-mcp@1.3.0` with `node /path/to/proton-bridge-mcp/bin/proton-bridge-mcp.mjs`.
 
 #### Claude Code
 
 ```bash
-claude mcp add --scope user proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.2.0
+claude mcp add --scope user proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.3.0
 claude mcp list   # proton-mail should show as connected
 ```
 
@@ -105,7 +105,7 @@ Add to `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claud
   "mcpServers": {
     "proton-mail": {
       "command": "npx",
-      "args": ["-y", "@alpharomercoma/proton-bridge-mcp@1.2.0"]
+      "args": ["-y", "@alpharomercoma/proton-bridge-mcp@1.3.0"]
     }
   }
 }
@@ -116,7 +116,7 @@ If it's already set up in Claude Desktop, `claude mcp add-from-claude-desktop --
 #### Codex CLI
 
 ```bash
-codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.2.0
+codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.3.0
 codex mcp get proton-mail   # should show enabled: true
 ```
 
@@ -127,7 +127,7 @@ You don't need a feature flag. `mcp_2026_07_28` only opts into a newer revision 
 ```toml
 [mcp_servers.proton-mail]
 command = "npx"
-args = ["-y", "@alpharomercoma/proton-bridge-mcp@1.2.0"]
+args = ["-y", "@alpharomercoma/proton-bridge-mcp@1.3.0"]
 # Tools Codex should never see:
 disabled_tools = ["delete_messages", "manage_mailbox"]
 
@@ -163,7 +163,7 @@ Environment variables always take precedence over the credentials file.
 
 ## Troubleshooting
 
-**`Missing Proton Bridge "host"` / `"user"` / `"password"`** — run the setup wizard first (`npx -y -p @alpharomercoma/proton-bridge-mcp@1.2.0 proton-bridge-mcp-setup`, or `npm run setup` from a clone), or set the `PROTON_BRIDGE_*` env vars.
+**`Missing Proton Bridge "host"` / `"user"` / `"password"`** — run the setup wizard first (`npx -y -p @alpharomercoma/proton-bridge-mcp@1.3.0 proton-bridge-mcp-setup`, or `npm run setup` from a clone), or set the `PROTON_BRIDGE_*` env vars.
 
 **`No pinned Bridge certificate found`** — same as above; the setup wizard writes `bridge-ca.pem` alongside the credentials.
 
@@ -173,7 +173,7 @@ Environment variables always take precedence over the credentials file.
 
 ## Contributing
 
-Issues and PRs welcome. Run `npm run lint`, `npm test`, and `npm run build` (syntax check plus a dry-run `npm pack`) before opening a PR; CI runs the same three on Node 20/22/24. Keep changes scoped. Anything that widens what the server can do to your mailbox (new write tools, attachments, bulk operations) should come with tests and a README note on its safety annotations.
+Issues and PRs welcome. Run `npm run lint`, `npm test`, and `npm run build` (syntax check plus a dry-run `npm pack`) before opening a PR; CI runs the same three on Node 20/22/24/26. Keep changes scoped. Anything that widens what the server can do to your mailbox (new write tools, attachments, bulk operations) should come with tests and a README note on its safety annotations.
 
 ## License
 
