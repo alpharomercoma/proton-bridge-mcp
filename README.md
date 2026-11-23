@@ -1,6 +1,6 @@
 # proton-bridge-mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude Code, Claude Desktop, and other MCP clients) read, search, organize, and send Proton Mail through [Proton Mail Bridge](https://proton.me/mail/bridge).
+An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude Code, Claude Desktop, Codex CLI, and other MCP clients) read, search, organize, and send Proton Mail through [Proton Mail Bridge](https://proton.me/mail/bridge).
 
 Unofficial, community project. Not affiliated with or endorsed by Proton AG.
 
@@ -23,7 +23,7 @@ Bridge's local IMAP/SMTP listener uses a **self-signed TLS certificate** generat
 - `send_message` — send an email via Bridge SMTP, optionally as a threaded reply to a UID
 - `create_draft` — compose the same way but save to Drafts instead of sending
 
-The first four tools are read-only and carry `readOnlyHint`. The rest modify your mailbox or send mail and are annotated as writes (`readOnlyHint: false`, plus `destructiveHint` on everything except `send_message` and `create_draft`, since clearing a flag or moving/deleting mail undoes existing state), so MCP clients that gate on annotations will prompt before running them.
+The first four tools are read-only and carry `readOnlyHint`. The rest modify your mailbox or send mail and are annotated as writes (`readOnlyHint: false`, plus `destructiveHint` on everything except `send_message` and `create_draft`, since clearing a flag or moving/deleting mail undoes existing state). Every tool carries `openWorldHint: true`. Clients use these hints differently: Codex approves reads automatically and asks before any write, while Claude Code relies on your permission rules. See [Approvals](#approvals) under each client below.
 
 Every `mailbox` argument (and `move_messages`'s `destination`, and `reply_mailbox`) accepts either an alias (`inbox`, `trash`, `archive`, `spam`, `sent`, `drafts`) or an exact mailbox path from `list_mailboxes`. Aliases resolve through the IMAP special-use attributes Bridge advertises (`\Trash`, `\Archive`, ...), with a fallback to the conventional folder name. `flag_messages` takes `flag: "starred" | "read"` and a boolean `value`; Proton's star is the IMAP `\Flagged` flag. `move_messages`, `flag_messages`, and `delete_messages` accept a list of up to 100 UIDs (from `list_messages` or `search_messages`), so you can act on many messages in one call.
 
@@ -34,25 +34,19 @@ Every `mailbox` argument (and `move_messages`'s `destination`, and `reply_mailbo
 - A Proton Mail plan that supports Bridge (Unlimited, Business, or legacy Professional/Visionary — Bridge requires a paid plan)
 - [Proton Mail Bridge](https://proton.me/mail/bridge) installed, running, and logged in
 - Node.js 18+
-- An MCP client: [Claude Code](https://claude.com/claude-code), Claude Desktop, or any other MCP-compatible client
+- An MCP client: [Claude Code](https://claude.com/claude-code), Claude Desktop, [Codex CLI](https://github.com/openai/codex), or any other MCP-compatible client
 
 ## Setup
 
-### 1. Install
+The package is published on npm as [`@alpharomercoma/proton-bridge-mcp`](https://www.npmjs.com/package/@alpharomercoma/proton-bridge-mcp), so `npx` is all you need. (Prefer pip/uvx? See the [Python wrapper](https://github.com/alpharomercoma/proton-bridge-mcp-py). It runs this same server.)
+
+### 1. Run the setup wizard
 
 ```bash
-git clone https://github.com/alpharomercoma/proton-bridge-mcp.git
-cd proton-bridge-mcp
-npm install
+npx -y -p @alpharomercoma/proton-bridge-mcp@1.1.1 proton-bridge-mcp-setup
 ```
 
-(Once published to npm, this step will be optional — see [Using via npx](#using-via-npx) below.)
-
-### 2. Run the setup wizard
-
-```bash
-npm run setup
-```
+From a clone instead: `git clone https://github.com/alpharomercoma/proton-bridge-mcp.git && cd proton-bridge-mcp && npm install && npm run setup`.
 
 You'll be asked for:
 
@@ -69,57 +63,80 @@ The wizard then:
 
 Nothing is written until login has been verified.
 
-### 3. Register with your MCP client
+### 2. Register with your MCP client
 
-**Claude Code:**
+Every example below pins an exact version (`@1.1.1`). If you've ever run `npm install -g @alpharomercoma/proton-bridge-mcp` on the same machine, an unpinned `npx` call can quietly run that old global copy instead of fetching the current release. Pinning avoids this. Change the pinned version when you upgrade. Running from a clone? Replace `npx -y @alpharomercoma/proton-bridge-mcp@1.1.1` with `node /path/to/proton-bridge-mcp/bin/proton-bridge-mcp.mjs`.
+
+#### Claude Code
 
 ```bash
-claude mcp add proton-mail -s user -- node /path/to/proton-bridge-mcp/bin/proton-bridge-mcp.mjs
+claude mcp add --scope user proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.1.1
+claude mcp list   # proton-mail should show as connected
 ```
 
-(Use `-- npx -y @alpharomercoma/proton-bridge-mcp` instead — see [Using via npx](#using-via-npx) below.)
+<a id="approvals"></a>**Approvals.** Claude Code tool names follow the pattern `mcp__<server name>__<tool>`, so with the name above they are `mcp__proton-mail__send_message` and so on. Since v2.1.283, interactive sessions start in [auto mode](https://code.claude.com/docs/en/permission-modes), where a classifier approves most tool calls instead of asking you. Deny rules and explicit ask rules run before the classifier. So if you want sending and deleting mail to always come to you, list them under `ask`. To skip prompts for reads in the other modes, list the read tools under `allow`. Add both to `~/.claude/settings.json`:
 
-**Claude Desktop / other MCP clients** — add to your MCP config file:
+```json
+{
+  "permissions": {
+    "allow": [
+      "mcp__proton-mail__list_mailboxes",
+      "mcp__proton-mail__list_messages",
+      "mcp__proton-mail__search_messages",
+      "mcp__proton-mail__get_message"
+    ],
+    "ask": [
+      "mcp__proton-mail__send_message",
+      "mcp__proton-mail__delete_messages",
+      "mcp__proton-mail__manage_mailbox"
+    ]
+  }
+}
+```
+
+Rules are checked in the order deny, ask, allow, and the first match wins. For a read-only setup, put the six write tools under `deny`. If you registered the server under a different name, change the `proton-mail` part.
+
+#### Claude Desktop
+
+Add to `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`), then restart Claude Desktop:
 
 ```json
 {
   "mcpServers": {
     "proton-mail": {
-      "command": "node",
-      "args": ["/path/to/proton-bridge-mcp/bin/proton-bridge-mcp.mjs"]
+      "command": "npx",
+      "args": ["-y", "@alpharomercoma/proton-bridge-mcp@1.1.1"]
     }
   }
 }
 ```
 
-### Using via npx
+If it's already set up in Claude Desktop, `claude mcp add-from-claude-desktop --scope user` copies it into Claude Code (macOS and WSL). Other MCP clients use the same `command`/`args` pair.
 
-Published on npm as [`@alpharomercoma/proton-bridge-mcp`](https://www.npmjs.com/package/@alpharomercoma/proton-bridge-mcp) — skip the local clone entirely:
+#### Codex CLI
 
 ```bash
-npx -y -p @alpharomercoma/proton-bridge-mcp proton-bridge-mcp-setup
-claude mcp add proton-mail -s user -- npx -y @alpharomercoma/proton-bridge-mcp
+codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.1.1
+codex mcp get proton-mail   # should show enabled: true
 ```
 
-**Codex CLI:**
+You don't need a feature flag. `mcp_2026_07_28` only opts into a newer revision of the MCP protocol, and normal stdio servers run without it. If an earlier version of this README had you enable it, you can turn it off again with `codex features disable mcp_2026_07_28`.
 
-Tested end-to-end against Codex CLI 0.146.0 (`codex mcp add`, real Bridge connection, real tool calls). Two things are Codex-specific and easy to miss:
+**Approvals.** Codex decides from the tool annotations. The four read tools run without asking, both in interactive `codex` and in `codex exec`. Each write tool asks first, because each has `destructiveHint` or `openWorldHint` set. `codex exec` can't ask, so it declines write calls unless you pre-approve them. You can change this per tool, and hide tools completely, in `~/.codex/config.toml`:
 
-1. Codex's MCP support is behind an under-development feature flag as of 0.146.0. Enable it once:
+```toml
+[mcp_servers.proton-mail]
+command = "npx"
+args = ["-y", "@alpharomercoma/proton-bridge-mcp@1.1.1"]
+# Tools Codex should never see:
+disabled_tools = ["delete_messages", "manage_mailbox"]
 
-   ```bash
-   codex features enable mcp_2026_07_28
-   ```
+# Let one write tool run without asking (this is also how codex exec can use it):
+[mcp_servers.proton-mail.tools.flag_messages]
+approval_mode = "approve"
+```
 
-2. Register the server with an **exact, pinned version** — not a bare `npx -y @alpharomercoma/proton-bridge-mcp`:
-
-   ```bash
-   codex mcp add proton-mail -- npx -y @alpharomercoma/proton-bridge-mcp@1.1.0
-   ```
-
-   Reason: if you've ever run `npm install -g @alpharomercoma/proton-bridge-mcp` on the same machine, an unpinned `npx` invocation will silently prefer that stale global install over fetching the current version from the registry — no error, it just quietly runs old code. Pinning the version sidesteps this entirely. Bump the pinned version here when you upgrade.
-
-Once registered, `codex mcp get proton-mail` should show `enabled: true`, and the read-only tools (`list_mailboxes`, `list_messages`, `search_messages`, `get_message`) work in both the interactive `codex` session and non-interactive `codex exec` runs without triggering an approval prompt — they're tagged with `readOnlyHint` annotations for exactly this reason. The write tools (everything after `get_message`) are not read-only, so expect an approval prompt for those depending on your client's policy.
+`approval_mode` sets one tool and `default_tools_approval_mode` sets the whole server. Both accept `auto` (follow the annotations), `prompt` (always ask), `writes` (ask for anything not read-only), or `approve` (never ask). `enabled_tools` is the allow-list version of `disabled_tools`. These keys were checked against Codex CLI 0.167.2.
 
 ## Configuration reference
 
@@ -141,12 +158,12 @@ Environment variables always take precedence over the credentials file.
 
 - **No disabled TLS verification.** The server validates every connection against the certificate pinned during setup (`tls.ca`), not `rejectUnauthorized: false`.
 - **Trust-on-first-use, like SSH.** The one moment we can't validate against anything is fetching the certificate itself during setup — the same bootstrap problem SSH solves by showing you a host-key fingerprint on first connect. Bridge only listens on `127.0.0.1`, so this step can't be intercepted over the network; only another process already running as you on the same machine could tamper with it, and at that point your credentials file is equally exposed regardless of TLS.
-- **Credentials never touch the MCP client's own config.** Rather than passing `-e PROTON_BRIDGE_PASSWORD=...` to `claude mcp add` (which lands in `~/.claude.json` and your shell history), the password lives only in `credentials.json`, `chmod 600`, outside any repo or synced config.
+- **Credentials never touch the MCP client's own config.** The env-var flags `claude mcp add --env PROTON_BRIDGE_PASSWORD=...` and `codex mcp add --env ...` would write the password into `~/.claude.json` or `~/.codex/config.toml`, and into your shell history. This server doesn't use them. The password lives only in `credentials.json`, `chmod 600`, outside any repo or synced config.
 - **Rotate the Bridge password if it's ever been pasted into a chat, terminal share, or committed by accident.** Bridge passwords are cheap to regenerate (Bridge app → account → "Generate new password") and don't touch your actual Proton account password.
 
 ## Troubleshooting
 
-**`Missing Proton Bridge "host"` / `"user"` / `"password"`** — run `npm run setup` (or `npx -p @alpharomercoma/proton-bridge-mcp proton-bridge-mcp-setup`) first, or set the `PROTON_BRIDGE_*` env vars.
+**`Missing Proton Bridge "host"` / `"user"` / `"password"`** — run the setup wizard first (`npx -y -p @alpharomercoma/proton-bridge-mcp@1.1.1 proton-bridge-mcp-setup`, or `npm run setup` from a clone), or set the `PROTON_BRIDGE_*` env vars.
 
 **`No pinned Bridge certificate found`** — same as above; the setup wizard writes `bridge-ca.pem` alongside the credentials.
 
