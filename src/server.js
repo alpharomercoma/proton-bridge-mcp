@@ -8,6 +8,9 @@ import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import nodemailer from "nodemailer";
 
+// Report the published version; package.json ships in every npm tarball.
+export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
 // Config directory can be overridden (e.g. for multiple accounts, or testing).
 // Defaults to the XDG-ish per-user location set up by `bin/setup.mjs`.
 const CONFIG_DIR = process.env.PROTON_BRIDGE_MCP_HOME || join(homedir(), ".config", "proton-bridge-mcp");
@@ -250,7 +253,7 @@ async function buildMail(client, config, args, { requireRecipient = true } = {})
 }
 
 export function createServer() {
-  const server = new McpServer({ name: "proton-bridge-mcp", version: "1.1.0" });
+  const server = new McpServer({ name: "proton-bridge-mcp", version: VERSION });
 
   server.registerTool(
     "list_mailboxes",
